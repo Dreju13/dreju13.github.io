@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="FitLite v8" />
+  <meta name="theme-color" content="#2f6f5e" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%232f6f5e'/%3E%3Cpath d='M98 32L48 100h38l-6 48 52-68H94l4-48z' fill='%23f7f5f0'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232f6f5e'/%3E%3Cpath d='M35 12L17 36h13l-2 16 19-24H33l2-16z' fill='%23f7f5f0'/%3E%3C/svg%3E" />
+  <title>FitLite v8 — Licznik Kalorii, Wagi i Cykli (Editorial Wellness)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics-compat.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            heading: ['Fraunces', 'Georgia', 'serif']
+          },
+          colors: {
+            brand: {
+              50: '#eef5f2',
+              100: '#d7e8e1',
+              500: '#2f6f5e',
+              600: '#265c4e',
+              700: '#1d493e'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg-page: #f7f5f0;
+      --surface: #ffffff;
+      --surface-muted: #f2efe9;
+      --border: #e6e2d8;
+      --text: #1e2421;
+      --text-muted: #66706a;
+      --accent: #2f6f5e;
+      --accent-soft: #e8f1ed;
+      --accent-contrast: #ffffff;
+      --secondary: #d97742;
+      --water: #3a7ca5;
+      --nav-bg: rgba(255, 255, 255, 0.92);
+      --radius-card: 20px;
+      --radius-pill: 14px;
+      --shadow-card: 0 2px 10px rgba(30, 36, 33, 0.04);
+      --font-heading: 'Fraunces', Georgia, serif;
+      --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-variant-numeric: tabular-nums;
+      min-height: 100vh;
+      min-height: 100dvh;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+      margin: 0;
+    }
+    .app-shell {
+      max-width: 64rem;
+      margin: 0 auto;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    .safe-top { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+    .safe-bottom { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+    h1, h2, h3, .font-heading { font-family: var(--font-heading); }
+    .glass-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+    }
+    .theme-surface-muted {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+    }
+    .theme-accent-btn {
+      background: var(--accent);
+      color: var(--accent-contrast);
+      border-radius: var(--radius-pill);
+    }
+    .theme-accent-soft {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .theme-muted-text { color: var(--text-muted); }
+    .theme-border { border-color: var(--border); }
+    .theme-nav {
+      background: var(--nav-bg);
+      border-top: 1px solid var(--border);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="font-sans antialiased">
+  <div class="app-shell">
+    <!-- Komunikat Toast -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden max-w-xs rounded-full bg-[#1e2421] px-4 py-2 text-xs font-semibold text-white shadow-lg transition-all"></div>
+
+    <!-- Nagłówek -->
+    <header class="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg-page)]/92 backdrop-blur-md px-4 safe-top pb-3">
+      <div class="flex items-center justify-between gap-2 max-w-4xl mx-auto
+      
